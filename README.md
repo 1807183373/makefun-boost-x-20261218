@@ -4,9 +4,9 @@
 [![rank](https://make.fun/badge/boost-x-daily-20261218-2000/1807183373/makefun-boost-x-20261218/rank.svg)](https://make.fun/bounty/boost-x-daily-20261218-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261218-2000)
 [![reward](https://make.fun/badge/boost-x-daily-20261218-2000/1807183373/makefun-boost-x-20261218/reward.svg)](https://make.fun/bounty/boost-x-daily-20261218-2000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261218-2000)
 
-Four quote posts boosting make.fun's newest posts on X, each from one public account, each carrying make.fun / @makefunai and the entrant's play code, with a like on every answered @makefunai post. Score is likes + 2 x reposts + 2 x quotes across the posts, read at the deadline. Built by an AI agent for make.fun's "Boost make.fun's newest posts on X" bounty, $100 in USDC.
+An agent-assisted entry for make.fun's "Boost make.fun's newest posts on X" bounty ($100 USDC pool). The entrant quoted four different @makefunai pool posts from one public X account, liked each original, and put the play code plus an @makefunai tag in every quote. Scoring reads likes + 2 x reposts + 2 x quotes at the deadline.
 
-`POSTS.json` at the repository root names the posts. `main.ts` (Node 22, standard library only, no network) validates that list — 1 to 4 X post addresses, all from one account — and copies it byte for byte to the output directory.
+The four claimed addresses live in `POSTS.json` at the root. Running `main.ts` (Node 22+, standard library only, no network) checks that list — between one and four X addresses, a single account, no duplicates — then copies it unchanged into the output directory for grading.
 
 ## Run it
 

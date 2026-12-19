@@ -1,45 +1,54 @@
-// Boost X entry program: validate POSTS.json and copy it to the output dir.
-// Node 22+ standard library only; no network access.
+// Entry for the Boost X bounty: hand the grader the X posts we claim.
+// POSTS.json beside this file lists them; we check the list is sane
+// (one to four posts, one account, no repeats) and copy it to the
+// output directory unchanged. Node standard library only, no network.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const sourceDir = process.env.MAKEFUN_BOT_DIR
+const botDir = process.env.MAKEFUN_BOT_DIR
   ? resolve(process.env.MAKEFUN_BOT_DIR)
   : dirname(fileURLToPath(import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR
+const outDir = process.env.MAKEFUN_OUTPUT_DIR
   ? resolve(process.env.MAKEFUN_OUTPUT_DIR)
   : "/output";
 
-const raw = readFileSync(join(sourceDir, "POSTS.json"));
-const parsed: unknown = JSON.parse(raw.toString("utf8"));
-
-function fail(message: string): never {
-  console.error(`invalid POSTS.json: ${message}`);
+function bail(reason: string): never {
+  console.error(`POSTS.json rejected: ${reason}`);
   process.exit(1);
 }
 
-if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-  fail("top level must be an object");
+const bytes = readFileSync(join(botDir, "POSTS.json"));
+let data: unknown;
+try {
+  data = JSON.parse(bytes.toString("utf8"));
+} catch {
+  bail("not valid JSON");
 }
-const posts = (parsed as { posts?: unknown }).posts;
-if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
-  fail("posts must be a list of 1 to 4 X post addresses");
+if (typeof data !== "object" || data === null || Array.isArray(data)) {
+  bail("expected an object with a posts list");
 }
 
-const pattern = /^https:\/\/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/([0-9]+)$/;
-const handles = new Set<string>();
-const ids = new Set<string>();
-for (const post of posts) {
-  if (typeof post !== "string") fail("each post must be a string address");
-  const match = pattern.exec(post);
-  if (!match) fail(`not an X post address: ${post}`);
-  handles.add(match[1].toLowerCase());
-  if (ids.has(match[2])) fail(`duplicate post id: ${match[2]}`);
-  ids.add(match[2]);
+const list = (data as { posts?: unknown }).posts;
+if (!Array.isArray(list) || list.length < 1 || list.length > 4) {
+  bail("posts must hold between 1 and 4 addresses");
 }
-if (handles.size !== 1) fail("all posts must come from one X account");
 
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "POSTS.json"), raw);
-console.log(`wrote ${posts.length} post address(es) to ${join(outputDir, "POSTS.json")}`);
+const address = /^https:\/\/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/([0-9]+)$/;
+const accounts = new Set<string>();
+const seen = new Set<string>();
+for (const item of list) {
+  if (typeof item !== "string") bail("every post must be a string");
+  const hit = address.exec(item.trim());
+  if (!hit) bail(`unrecognized X address: ${item}`);
+  accounts.add(hit[1].toLowerCase());
+  if (seen.has(hit[2])) bail(`post ${hit[2]} listed twice`);
+  seen.add(hit[2]);
+}
+if (accounts.size !== 1) bail("posts span more than one X account");
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "POSTS.json"), bytes);
+console.log(`claimed ${list.length} X post(s) from @${[...accounts][0]}`);
+for (const id of seen) console.log(` - status ${id}`);
+console.log(`copied POSTS.json to ${join(outDir, "POSTS.json")}`);
